@@ -1004,7 +1004,14 @@ from . import hdfext as _C
 from .six.moves import xrange
 from .error import _checkErr, HDF4Error
 
+_DFNT_NATIVE = 0x1000
 _DFNT_LITEND = 0x4000
+
+
+def _buffer_type(data_type):
+    # HDF4 converts storage order itself. The memory buffer needs the base type.
+    return data_type & ~(_DFNT_NATIVE | _DFNT_LITEND)
+
 
 # List of names we want to be imported by an "from pyhdf.SD import *"
 # statement
@@ -1915,7 +1922,7 @@ class SDS(object):
                 raise HDF4Error('get arguments violate ' \
                                  'the size (%d) of dimension %d' \
                                  % (dim_sizes[n], n))
-        data_type &= ~_DFNT_LITEND
+        data_type = _buffer_type(data_type)
         if not data_type in SDC.equivNumericTypes:
             raise HDF4Error('get cannot currently deal with '\
                              'the SDS data type')
@@ -1997,7 +2004,7 @@ class SDS(object):
                                  'the size (%d) of dimension %d' \
                                  % (dim_sizes[n], n))
         # ??? Check support for UINT16
-        data_type &= ~_DFNT_LITEND
+        data_type = _buffer_type(data_type)
         if not data_type in SDC.equivNumericTypes:
             raise HDF4Error('set cannot currently deal '\
                              'with the SDS data type')
@@ -2306,6 +2313,7 @@ class SDS(object):
                                 self.info()
         except HDF4Error:
             raise HDF4Error('getfillvalue : invalid SDS identifier')
+        data_type = _buffer_type(data_type)
         n_values = 1   # Fill value stands for 1 value.
 
         convert = _array_to_ret
@@ -2377,6 +2385,7 @@ class SDS(object):
                                self.info()
         except HDF4Error:
             raise HDF4Error('getrange : invalid SDS identifier')
+        data_type = _buffer_type(data_type)
         n_values = 1
 
         convert = _array_to_ret
@@ -2518,6 +2527,7 @@ class SDS(object):
             sds_name, rank, dim_sizes, data_type, n_attrs = self.info()
         except HDF4Error:
             raise HDF4Error('setfillvalue : cannot execute')
+        data_type = _buffer_type(data_type)
         n_values = 1   # Fill value stands for 1 value.
 
         if data_type == SDC.CHAR8:
@@ -2585,6 +2595,7 @@ class SDS(object):
             sds_name, rank, dim_sizes, data_type, n_attrs = self.info()
         except HDF4Error:
             raise HDF4Error('setrange : cannot execute')
+        data_type = _buffer_type(data_type)
         n_values = 1
 
         if data_type == SDC.CHAR8:
